@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sora 2027 Life Reset</title>
+<meta name="claude:search" content="A talking life reset planner and tracker for 2027. You log daily habits, priorities, mood, water, sleep and journal, plan goals by life area and month, track money and review progress on a year grid. A voice called Sora reads your day aloud.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#eef0fb;--card:#fff;--ink:#211c4f;--mute:#625e86;--line:#d5d6ee;--acc:#4a3fd1;--on:#fff;--sun:#ffb627}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14122b;--card:#1e1b3d;--ink:#eeecff;--mute:#aaa6d0;--line:#38345f;--acc:#a79dff;--on:#14122b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14122b;--card:#1e1b3d;--ink:#eeecff;--mute:#aaa6d0;--line:#38345f;--acc:#a79dff;--on:#14122b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+header{display:flex;gap:16px;align-items:center}
+#orb{width:76px;height:76px;flex:none;border:0;border-radius:50%;background:radial-gradient(circle at 50% 70%,var(--sun) 30%,#f07a8c 60%,var(--acc));cursor:pointer}
+#orb.talk{animation:p .8s infinite alternate}@keyframes p{to{transform:scale(1.14)}}
+@media(prefers-reduced-motion:reduce){#orb.talk{animation:none;outline:4px solid var(--sun)}}
+h1{margin:0;font-size:1.8rem;line-height:1.1}h2{font-size:1.15rem;margin:24px 0 8px}
+p{margin:4px 0;color:var(--mute)}
+nav{display:flex;gap:4px;margin:16px 0;flex-wrap:wrap}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px}
+button{cursor:pointer}[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+input,textarea{width:100%}textarea{min-height:80px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0}.row>label{flex:1}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14px,1fr));gap:3px}
+#grid button{aspect-ratio:1;padding:0;border-radius:3px}
+progress{width:100%;accent-color:var(--acc)}
+header{flex-direction:column;text-align:center;padding:28px 16px 20px;border-radius:200px 200px 24px 24px;background:linear-gradient(#1d1656,#6a3fa8 48%,#f0708a 76%,#ffc45c);color:#fff}header p{color:#fff;background:#1d1656cc;border-radius:12px;padding:8px 12px}h1{font-size:3rem}
+#orb{width:120px;height:120px;background:radial-gradient(circle,#fff6d5,#ffc233 60%,#ff8a5c);box-shadow:0 0 0 12px #ffd57a40,0 0 60px 20px #ffc45c80}
+#stats{display:flex;justify-content:space-around;margin:12px 0;text-align:center}#stats b{display:block;font-size:1.8rem;color:var(--acc)}
+nav button{flex:1;border-radius:99px}h2{font-size:1.35rem}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:8px}.board textarea{min-height:120px;text-align:center;border:0;color:#211c4f}
+.bit{position:fixed;width:9px;height:14px;pointer-events:none}
+</style></head><body><main>
+<header><button id="orb" aria-label="Hear Sora speak"></button><div><h1>Sora</h1><b id="count"></b><p id="say">Your 2027 life reset. Tap the sun and I’ll talk you through your day.</p></div></header>
+<div id="stats"></div><nav id="nav"></nav><div id="view"></div>
+</main><script>
+const KEY='sora2027';let S={habits:['Wake up early','Move for 30 minutes','Read 10 pages','No phone first hour','Sleep on time'],days:{},f:{},money:[],name:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let date=iso(new Date());if(date<'2027-01-01')date='2027-01-01';if(date>'2027-12-31')date='2027-12-31';
+let tab='Today',month=+date.slice(5,7)-1;
+const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const day=()=>S.days[date]||(S.days[date]={done:{},top:{}});
+const score=k=>{const d=S.days[k];return d&&S.habits.length?S.habits.filter(h=>d.done[h]).length/S.habits.length:0};
+const field=(k,label,area)=>`<p>${label}</p>`+(area?`<textarea data-f="${k}" aria-label="${label}">${esc(S.f[k])}</textarea>`:`<input data-f="${k}" aria-label="${label}" value="${esc(S.f[k])}">`);
+const AFF=['I am allowed to begin again.','Small steps still move me forward.','I keep the promises I make to myself.','My pace is enough.','I choose what gets my energy.'];
+const AREAS=['Health','Career','Money','Love','Family','Faith','Home','Fun'];
+const wheel=()=>{const pt=(i,r)=>[150+r*Math.sin(i*Math.PI/4),150-r*Math.cos(i*Math.PI/4)];return `<svg viewBox="0 0 300 300" style="width:100%;max-width:320px;display:block;margin:auto" role="img" aria-label="Wheel of life">${[35,70,105].map(r=>`<circle cx="150" cy="150" r="${r}" fill="none" stroke="var(--line)"/>`).join('')}<polygon points="${AREAS.map((a,i)=>pt(i,(S.f['r'+a]||5)*10.5)).join(' ')}" fill="var(--sun)" fill-opacity=".55" stroke="var(--acc)" stroke-width="3"/>${AREAS.map((a,i)=>{const [x,y]=pt(i,126);return `<text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" fill="var(--ink)">${a}</text>`}).join('')}</svg>`};
+function stats(){let n=0,done=0;const d=new Date(date+'T12:00');while(score(iso(d))){n++;d.setDate(d.getDate()-1)}for(const k in S.days)done+=Object.values(S.days[k].done).filter(Boolean).length;const xp=done*10;document.getElementById('stats').innerHTML=`<div><b>${n}</b>day streak</div><div><b>${xp}</b>points</div><div><b>${1+Math.floor(xp/200)}</b>level</div>`;const left=Math.ceil((new Date(2027,0,1)-new Date())/864e5);count.textContent=left>0?`${left} days until your 2027 begins`:'Your 2027 reset'}
+function party(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<40;i++){const e=document.createElement('i');e.className='bit';e.style.cssText=`left:${Math.random()*100}vw;top:-20px;background:hsl(${Math.random()*360} 85% 60%)`;document.body.append(e);e.animate([{transform:'none'},{transform:`translateY(105vh) rotate(${Math.random()*900}deg)`}],1200+Math.random()*1200).onfinish=()=>e.remove()}}
+const views={
+Reset(){return `<h2>Wheel of life</h2><p>Score each area from 1 to 10.</p>${wheel()}${AREAS.map(a=>`<div class="row"><label for="r${a}">${a}</label><input type="range" id="r${a}" data-r="${a}" min="1" max="10" value="${S.f['r'+a]||5}" style="width:60%"><b>${S.f['r'+a]||5}</b></div>`).join('')}<h2>Let 2026 go</h2>${field('proud','What I’m proud of',1)}${field('release','What I’m releasing',1)}<h2>Keep, start, stop</h2>${field('keep','Keep',1)}${field('start','Start',1)}${field('quit','Stop',1)}<h2>Vision board</h2><div class="board">${['My body','My work','My home','My adventures'].map((a,i)=>`<textarea data-f="v${i}" aria-label="${a}" placeholder="${a}" style="background:${['#ffd9a0','#ffc1cf','#c9c2ff','#b9ead9'][i]}">${esc(S.f['v'+i])}</textarea>`).join('')}</div><h2>Affirmation</h2><button data-act="aff">Say one to me</button>`},
+Today(){const d=day();return `<input type="date" id="date" aria-label="Date" min="2027-01-01" max="2027-12-31" value="${date}">
+<h2>Habits</h2><progress value="${score(date)}" aria-label="Habits done"></progress>
+${S.habits.map((h,i)=>`<div class="row"><input type="checkbox" id="h${i}" data-h="${i}" ${d.done[h]?'checked':''}><label for="h${i}">${esc(h)}</label><button data-del="${i}" aria-label="Remove ${esc(h)}">×</button></div>`).join('')}
+<div class="row"><input id="new" placeholder="New habit" aria-label="New habit"><button data-act="add">Add</button></div>
+<h2>Top 3 priorities</h2>${[0,1,2].map(i=>`<div class="row"><input data-d="p${i}" aria-label="Priority ${i+1}" value="${esc(d['p'+i])}"><input type="checkbox" data-t="${i}" aria-label="Priority ${i+1} done" ${d.top[i]?'checked':''}></div>`).join('')}
+<h2>Check in</h2><div class="row">${['Low','Okay','Good','Great'].map(m=>`<button data-mood="${m}" aria-pressed="${d.mood===m}">${m}</button>`).join('')}</div>
+<div class="row"><label>Water (glasses)</label><button data-w="-1" aria-label="Less water">−</button><b>${d.water||0}</b><button data-w="1" aria-label="More water">+</button></div>
+<p>Hours slept</p><input type="number" min="0" max="24" data-d="sleep" aria-label="Hours slept" value="${esc(d.sleep)}">
+<p>Journal and gratitude</p><textarea data-d="note" aria-label="Journal">${esc(d.note)}</textarea>`},
+Goals(){return `<h2>My 2027 vision</h2>${field('word','Word of the year')}${field('vision','Who I’m becoming',1)}${field('stop','What I’m leaving behind',1)}<h2>Life areas</h2>`+['Health','Career or study','Money','Relationships','Faith and mind','Home','Fun and travel'].map(a=>field('g'+a,a+' goal')).join('')},
+Month(){return `<select id="month" aria-label="Month">${M.map((m,i)=>`<option value="${i}" ${i===month?'selected':''}>${m}</option>`)}</select>${field('f'+month,'Focus for '+M[month])}${field('t'+month,'Tasks and important dates',1)}<h2>Monthly review</h2>${field('w'+month,'What went well',1)}${field('c'+month,'What I’ll change',1)}`},
+Money(){const list=S.money.map((x,i)=>[x,i]).filter(([x])=>x.d.slice(5,7)-1===month),sum=s=>list.reduce((t,[x])=>t+(x.a*s>0?Math.abs(x.a):0),0);
+return `<h2>${M[month]} money</h2><p>In ${sum(1).toLocaleString()} · Out ${sum(-1).toLocaleString()} · Left ${(sum(1)-sum(-1)).toLocaleString()}</p><p>Change the month on the Month tab. New entries use the date picked on Today (${date}).</p>
+<div class="row"><input id="what" placeholder="What for" aria-label="What for"><input id="amt" type="number" min="0" placeholder="Amount" aria-label="Amount"></div><div class="row"><button data-money="1">Add income</button><button data-money="-1">Add expense</button></div>
+${list.map(([x,i])=>`<div class="row"><label>${esc(x.n)} (${x.d})</label><b>${x.a.toLocaleString()}</b><button data-rm="${i}" aria-label="Remove entry">×</button></div>`).join('')}${field('save','Savings goal for 2027')}`},
+Year(){let h='',n=0;for(let d=new Date(2027,0,1);d.getFullYear()===2027;d.setDate(d.getDate()+1)){const k=iso(d),s=score(k);if(s)n++;h+=`<button data-go="${k}" aria-label="${k}" title="${k}" style="${s?`background:color-mix(in srgb,var(--acc) ${25+s*75}%,var(--card))`:''}"></button>`}
+return `<h2>${n} of 365 days shown up</h2><div id="grid">${h}</div><h2>Your name</h2>${`<input id="name" aria-label="Your name" value="${esc(S.name)}">`}<h2>Backup</h2><p>Copy this text somewhere safe. To restore, paste it back and press Restore.</p><textarea id="bk" aria-label="Backup text">${esc(JSON.stringify(S))}</textarea><button data-act="restore">Restore</button>`}};
+function render(){stats();nav.innerHTML=Object.keys(views).map(t=>`<button data-tab="${t}" aria-pressed="${t===tab}">${t}</button>`).join('');view.innerHTML=views[tab]()}
+function speak(t){say.textContent=t;if(!window.speechSynthesis){say.textContent=t+' (Voice isn’t available in this browser.)';return}
+speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.onstart=()=>orb.className='talk';u.onend=u.onerror=()=>orb.className='';speechSynthesis.speak(u)}
+orb.onclick=()=>{const d=day(),left=S.habits.filter(h=>!d.done[h]),p=[0,1,2].filter(i=>d['p'+i]&&!d.top[i]).map(i=>d['p'+i]);
+speak(`Hello ${S.name||'friend'}. `+(S.f.word?`Your word for the year is ${S.f.word}. `:'')+(left.length?`You have ${left.length} habits left. Start with ${left[0]}. `:'All your habits are done. I’m proud of you. ')+(p.length?`Your priority is ${p[0]}.`:'One small step counts.'))};
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f)S.f[t.dataset.f]=t.value;else if(t.dataset.d)day()[t.dataset.d]=t.value;else if(t.id==='name')S.name=t.value;else return;save()});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='date'&&t.value.startsWith('2027')){date=t.value;month=+date.slice(5,7)-1}else if(t.id==='month')month=+t.value;else if(t.dataset.h){const h=S.habits[t.dataset.h];day().done[h]=t.checked;if(t.checked){party();speak('Nice. '+h+' is done.')}}else if(t.dataset.r)S.f['r'+t.dataset.r]=+t.value;else if(t.dataset.t)day().top[t.dataset.t]=t.checked;else return;save();render()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b===orb)return;const x=b.dataset;
+if(x.tab)tab=x.tab;else if(x.mood)day().mood=x.mood;else if(x.w)day().water=Math.max(0,(day().water||0)+ +x.w);
+else if(x.act==='aff'){speak(AFF[Math.random()*AFF.length|0]);return}
+else if(x.act==='add'){const v=document.getElementById('new').value.trim();if(v&&!S.habits.includes(v))S.habits.push(v)}
+else if(x.del||x.rm){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Remove?';return}x.del?S.habits.splice(x.del,1):S.money.splice(x.rm,1)}
+else if(x.money){const n=what.value.trim(),a=+amt.value;if(!n||!(a>0)){speak('Add what it was for and an amount.');return}S.money.push({n,a:a*x.money,d:date.slice(0,4)+'-'+String(month+1).padStart(2,'0')+date.slice(7)})}
+else if(x.go){date=x.go;month=+date.slice(5,7)-1;tab='Today'}
+else if(x.act==='restore'){try{const o=JSON.parse(bk.value);if(!o.days||!Array.isArray(o.habits)||!Array.isArray(o.money))throw 0;S=Object.assign(S,o);speak('Your backup is restored.')}catch(e){speak('That backup text isn’t complete. Paste all of it and try again.');return}}
+save();render()});
+render();
+</script></body></html>
